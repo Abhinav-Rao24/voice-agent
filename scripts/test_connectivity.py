@@ -1,33 +1,39 @@
 import os
 import asyncio
 import sys
+# pyrefly: ignore [missing-import]
 from dotenv import load_dotenv
+# pyrefly: ignore [missing-import]
 from openai import AsyncOpenAI
+# pyrefly: ignore [missing-import]
 import httpx
 
 # Load environment variables
 load_dotenv()
 
-async def test_openai():
-    api_key = os.getenv("OPENAI_API_KEY")
+async def test_groq():
+    api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
-        print("[FAIL] OpenAI: OPENAI_API_KEY is not set in environment.")
+        print("[FAIL] Groq: GROQ_API_KEY is not set in environment.")
         return False
     
-    print("[INFO] Testing OpenAI connectivity...")
+    print("[INFO] Testing Groq connectivity...")
     try:
-        client = AsyncOpenAI(api_key=api_key)
-        # Use gpt-4o-mini as requested
+        client = AsyncOpenAI(
+            base_url="https://api.groq.com/openai/v1",
+            api_key=api_key
+        )
+        # Use llama-3.1-8b-instant since llama3-8b-8192 is decommissioned
         response = await client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="llama-3.1-8b-instant",
             messages=[{"role": "user", "content": "Ping"}],
             max_tokens=5
         )
         message = response.choices[0].message.content.strip()
-        print(f"[SUCCESS] OpenAI: Connected successfully. Response: '{message}'")
+        print(f"[SUCCESS] Groq: Connected successfully. Response: '{message}'")
         return True
     except Exception as e:
-        print(f"[FAIL] OpenAI: Connection failed with error: {e}")
+        print(f"[FAIL] Groq: Connection failed with error: {e}")
         return False
 
 async def test_elevenlabs():
@@ -38,6 +44,7 @@ async def test_elevenlabs():
     
     print("[INFO] Testing ElevenLabs connectivity...")
     try:
+        url = "https://api.api-key-verification.elevenlabs.io" # using their regular API for voices
         url = "https://api.elevenlabs.io/v1/voices"
         headers = {
             "xi-api-key": api_key,
@@ -58,12 +65,12 @@ async def test_elevenlabs():
 
 async def main():
     print("=== STARTING ENVIRONMENT CONNECTIVITY TESTS ===")
-    openai_success = await test_openai()
+    groq_success = await test_groq()
     print("-" * 50)
     elevenlabs_success = await test_elevenlabs()
     print("=" * 50)
     
-    if openai_success and elevenlabs_success:
+    if groq_success and elevenlabs_success:
         print("[SUCCESS] All connectivity tests passed successfully.")
         sys.exit(0)
     else:
